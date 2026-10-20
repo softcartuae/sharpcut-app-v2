@@ -15,6 +15,11 @@ class _DatabaseViewerScreenState extends State<DatabaseViewerScreen> {
   List<Map<String, dynamic>> _tableData = [];
   bool _isLoading = false;
 
+  // Pagination fields
+  int _currentPage = 1;
+  final int _pageSize = 100;
+  int _totalRows = 0;
+
   @override
   void initState() {
     super.initState();
@@ -26,22 +31,41 @@ class _DatabaseViewerScreenState extends State<DatabaseViewerScreen> {
       _isLoading = true;
     });
     final tables = await _dbHelper.getTables();
-    setState(() {
-      _tables = tables;
-      _isLoading = false;
-    });
+    if (mounted) {
+      setState(() {
+        _tables = tables;
+        _isLoading = false;
+      });
+    }
   }
 
-  Future<void> _fetchTableData(String tableName) async {
+  Future<void> _fetchTableData(String tableName, {int page = 1}) async {
     setState(() {
       _isLoading = true;
       _selectedTable = tableName;
+      _currentPage = page;
     });
-    final data = await _dbHelper.getTableData(tableName);
-    setState(() {
-      _tableData = data;
-      _isLoading = false;
-    });
+
+    final totalCount = await _dbHelper.getTableCount(tableName);
+    final offset = (page - 1) * _pageSize;
+    final data = await _dbHelper.getTableData(
+      tableName,
+      limit: _pageSize,
+      offset: offset,
+    );
+
+    if (mounted) {
+      setState(() {
+        _totalRows = totalCount;
+        _tableData = data;
+        _isLoading = false;
+      });
+    }
+  }
+
+  int get _totalPages {
+    if (_totalRows == 0) return 1;
+    return (_totalRows / _pageSize).ceil();
   }
 
   @override
@@ -54,7 +78,7 @@ class _DatabaseViewerScreenState extends State<DatabaseViewerScreen> {
             icon: const Icon(Icons.refresh),
             onPressed: () {
               if (_selectedTable != null) {
-                _fetchTableData(_selectedTable!);
+                _fetchTableData(_selectedTable!, page: _currentPage);
               } else {
                 _fetchTables();
               }
@@ -68,7 +92,7 @@ class _DatabaseViewerScreenState extends State<DatabaseViewerScreen> {
           Container(
             width: 250,
             decoration: BoxDecoration(
-              border: Border(right: BorderSide(color: Colors.grey.shade300)),
+              border: Border(right: BorderSide(color: Colors.black)),
             ),
             child: Column(
               children: [
@@ -78,7 +102,7 @@ class _DatabaseViewerScreenState extends State<DatabaseViewerScreen> {
                   width: double.infinity,
                   child: const Text(
                     "Tables",
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16,  color: Colors.black,),
                   ),
                 ),
                 Expanded(
@@ -93,7 +117,7 @@ class _DatabaseViewerScreenState extends State<DatabaseViewerScreen> {
                               title: Text(table),
                               selected: isSelected,
                               selectedTileColor: Colors.blue.shade50,
-                              onTap: () => _fetchTableData(table),
+                              onTap: () => _fetchTableData(table, page: 1),
                               trailing: isSelected
                                   ? const Icon(
                                       Icons.arrow_forward_ios,
@@ -112,20 +136,87 @@ class _DatabaseViewerScreenState extends State<DatabaseViewerScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Header Bar with Data Info and Pagination Controls
                 Container(
-                  padding: const EdgeInsets.all(16),
-                  color: Colors.grey.shade100,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  color: Colors.black,
                   width: double.infinity,
-                  child: Text(
-                    _selectedTable != null
-                        ? "Data: $_selectedTable (${_tableData.length} rows)"
-                        : "Select a table to view data",
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 16,
+                    runSpacing: 8,
+                    children: [
+                      Text(
+                        _selectedTable != null
+                            ? "Table: $_selectedTable ($_totalRows total rows)"
+                            : "Select a table to view data",
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                      if (_selectedTable != null)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.first_page),
+                              tooltip: 'First Page',
+                              onPressed: _currentPage > 1
+                                  ? () => _fetchTableData(_selectedTable!, page: 1)
+                                  : null,
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.chevron_left),
+                              tooltip: 'Previous Page',
+                              onPressed: _currentPage > 1
+                                  ? () => _fetchTableData(
+                                        _selectedTable!,
+                                        page: _currentPage - 1,
+                                      )
+                                  : null,
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8.0,
+                              ),
+                              child: Text(
+                                "Page $_currentPage of $_totalPages",
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.chevron_right),
+                              tooltip: 'Next Page',
+                              onPressed: _currentPage < _totalPages
+                                  ? () => _fetchTableData(
+                                        _selectedTable!,
+                                        page: _currentPage + 1,
+                                      )
+                                  : null,
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.last_page),
+                              tooltip: 'Last Page',
+                              onPressed: _currentPage < _totalPages
+                                  ? () => _fetchTableData(
+                                        _selectedTable!,
+                                        page: _totalPages,
+                                      )
+                                  : null,
+                            ),
+                          ],
+                        ),
+                    ],
                   ),
                 ),
+                // Table Content area
                 Expanded(
                   child: _isLoading && _selectedTable != null
                       ? const Center(child: CircularProgressIndicator())

@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:developer';
+import 'dart:io';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 // import 'package:sharp_cut/core/database/database_helper.dart';
 
 import 'package:device_preview/device_preview.dart';
@@ -49,6 +51,11 @@ Future<bool> executeBackgroundSync() async {
   try {
     // 1. Initialize Necessary Components for the background isolate
     WidgetsFlutterBinding.ensureInitialized();
+
+    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+    }
 
     // Register dependencies if they aren't already registered
     if (!di.sl.isRegistered<TokenStorage>()) {

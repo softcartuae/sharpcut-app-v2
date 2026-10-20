@@ -291,7 +291,7 @@ class DatabaseHelper {
       createdAt: transaction.createdAt,
       details: services,
       payments: payments,
-      // Map other fields if necessary
+    
     );
   }
 }

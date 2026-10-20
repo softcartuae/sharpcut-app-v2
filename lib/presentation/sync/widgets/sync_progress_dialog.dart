@@ -155,19 +155,7 @@ class SyncProgressDialog extends StatelessWidget {
         ),
         const SizedBox(height: 24),
 
-        // Linear Progress Bar
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: LinearProgressIndicator(
-            value: state.progress > 0 ? state.progress : null,
-            minHeight: 8,
-            backgroundColor: AppColors.violetNormal.withValues(alpha: 0.12),
-            valueColor: const AlwaysStoppedAnimation<Color>(
-              AppColors.violetNormal,
-            ),
-          ),
-        ),
-        const SizedBox(height: 18),
+  
 
         // Status Message
         Text(

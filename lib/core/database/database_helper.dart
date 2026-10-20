@@ -1,8 +1,10 @@
 import 'dart:developer';
+import 'dart:io';
 
 import 'package:dartz/dartz.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sharp_cut/domain/booking/models/settle_payment_request_model.dart';
 import 'package:sharp_cut/domain/booking/models/rebooking_model.dart';
 
@@ -47,6 +49,11 @@ class DatabaseHelper {
   }
 
   Future<Database> _initDatabase() async {
+    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+    }
+
     String path = join(await getDatabasesPath(), 'sharp_cut_offline.db');
     log("path: $path");
     return await openDatabase(
@@ -443,10 +450,27 @@ class DatabaseHelper {
     return tables;
   }
 
-  Future<List<Map<String, dynamic>>> getTableData(String tableName) async {
-    log("Fetching data from table: $tableName");
+  Future<int> getTableCount(String tableName) async {
+    log("Fetching row count for table: $tableName");
     final db = await database;
-    final result = await db.query(tableName);
+    final result = await db.rawQuery('SELECT COUNT(*) as count FROM $tableName');
+    final count = Sqflite.firstIntValue(result) ?? 0;
+    log("Fetched count $count for table: $tableName");
+    return count;
+  }
+
+  Future<List<Map<String, dynamic>>> getTableData(
+    String tableName, {
+    int? limit,
+    int? offset,
+  }) async {
+    log("Fetching data from table: $tableName (limit: $limit, offset: $offset)");
+    final db = await database;
+    final result = await db.query(
+      tableName,
+      limit: limit,
+      offset: offset,
+    );
     log("Fetched ${result.length} rows from $tableName");
     return result;
   }

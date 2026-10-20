@@ -449,20 +449,12 @@ class _HomeServicesSectionState extends State<HomeServicesSection> {
         BlocListener<MasterSyncCubit, MasterSyncState>(
           listener: (context, state) {
             if (state is MasterSyncSuccess) {
-              ToastHelper.showSuccess(state.message);
               if (_selectedButtonNotifier.value == "REPORT") {
                 Navigator.push(
                   context,
                   MaterialPageRoute(builder: (context) => ScreenQuickReport()),
                 );
               }
-            } else if (state is MasterSyncError) {
-              ToastHelper.showError(state.message);
-            } else if (state is MasterSyncLoading) {
-              ToastHelper.showToast(
-                msg: state.message,
-                backgroundColor: Colors.orange,
-              );
             }
           },
         ),
