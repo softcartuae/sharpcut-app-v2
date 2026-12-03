@@ -10,7 +10,7 @@ class ApiClient {
   // static String productionBaseUrl = "https://app.sharpcutae.com/api/v2/";
   static String productionBaseUrl = "https://app.sharpcutae.com/api/v2/";
   static String developmentBaseUrl = "https://saloon.softcart.io/api/v2/";
-  static String baseUrl = productionBaseUrl;
+  static String baseUrl = developmentBaseUrl;
 
   static final dio = Dio(
     BaseOptions(
@@ -30,7 +30,7 @@ class ApiClient {
     if (ip != null && ip.isNotEmpty && port != null && port.isNotEmpty) {
       baseUrl = "http://$ip:$port/api/v2/";
     } else {
-      baseUrl = productionBaseUrl;
+      baseUrl = developmentBaseUrl;
     }
     dio.options.baseUrl = baseUrl;
   }
@@ -44,7 +44,7 @@ class ApiClient {
 
   static Future<void> resetToDefault() async {
     // reset to default
-    baseUrl = productionBaseUrl;
+    baseUrl = developmentBaseUrl;
     dio.options.baseUrl = baseUrl;
     final urlStorage = UrlStorage();
     await urlStorage.clearConnectionDetails();

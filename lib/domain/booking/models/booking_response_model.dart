@@ -4,11 +4,13 @@ import 'package:sharp_cut/utils/helpers/convertion.dart';
 import 'booking_detail_model.dart';
 import 'customer_booking_service_model.dart';
 import 'customer_model.dart';
+import 'offer_details_model.dart';
 import 'payment_model.dart';
 
 export 'booking_detail_model.dart';
 export 'customer_booking_service_model.dart';
 export 'customer_model.dart';
+export 'offer_details_model.dart';
 export 'payment_model.dart';
 
 class BookingResponseModel {
@@ -37,6 +39,7 @@ class BookingResponseModel {
   final double? totalPayment;
   final String? endTime;
   final List<PaymentModel>? payments;
+  final OfferDetailsModel? offerDetails;
 
   BookingResponseModel({
     this.id,
@@ -64,6 +67,7 @@ class BookingResponseModel {
     this.discount,
     this.endTime,
     this.finalTotalbefore,
+    this.offerDetails,
   });
 
   factory BookingResponseModel.fromJson(Map<String, dynamic> json) {
@@ -107,6 +111,11 @@ class BookingResponseModel {
           ? (json['payments'] as List)
                 .map((e) => PaymentModel.fromJson(e))
                 .toList()
+          : null,
+      offerDetails: json['offer_details'] != null
+          ? OfferDetailsModel.fromJson(
+              json['offer_details'] as Map<String, dynamic>,
+            )
           : null,
     );
   }

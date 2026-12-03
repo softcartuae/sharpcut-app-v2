@@ -1,3 +1,4 @@
+import 'package:sharp_cut/domain/booking/models/offer_details_model.dart';
 import 'package:sharp_cut/utils/helpers/convertion.dart';
 
 class OnlineBookingResponseModel {
@@ -5,11 +6,7 @@ class OnlineBookingResponseModel {
   final int? shopId;
   final List<OnlineBookingModel>? data;
 
-  OnlineBookingResponseModel({
-    this.success,
-    this.shopId,
-    this.data,
-  });
+  OnlineBookingResponseModel({this.success, this.shopId, this.data});
 
   factory OnlineBookingResponseModel.fromJson(Map<String, dynamic> json) {
     return OnlineBookingResponseModel(
@@ -17,8 +14,8 @@ class OnlineBookingResponseModel {
       shopId: json['shop_id'],
       data: json['data'] != null
           ? (json['data'] as List)
-              .map((e) => OnlineBookingModel.fromJson(e))
-              .toList()
+                .map((e) => OnlineBookingModel.fromJson(e))
+                .toList()
           : null,
     );
   }
@@ -39,6 +36,7 @@ class OnlineBookingModel {
   final String? updatedAt;
   final OnlineCustomerModel? customer;
   final List<OnlineServiceModel>? services;
+  final OfferDetailsModel? offerDetails;
 
   OnlineBookingModel({
     this.id,
@@ -55,6 +53,7 @@ class OnlineBookingModel {
     this.updatedAt,
     this.customer,
     this.services,
+    this.offerDetails,
   });
 
   factory OnlineBookingModel.fromJson(Map<String, dynamic> json) {
@@ -76,8 +75,13 @@ class OnlineBookingModel {
           : null,
       services: json['services'] != null
           ? (json['services'] as List)
-              .map((e) => OnlineServiceModel.fromJson(e))
-              .toList()
+                .map((e) => OnlineServiceModel.fromJson(e))
+                .toList()
+          : null,
+      offerDetails: json['offer_details'] != null
+          ? OfferDetailsModel.fromJson(
+              json['offer_details'] as Map<String, dynamic>,
+            )
           : null,
     );
   }

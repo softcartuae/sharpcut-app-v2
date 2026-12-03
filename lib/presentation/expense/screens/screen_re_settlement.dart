@@ -125,6 +125,7 @@ class _ResettlementScreenState extends State<ResettlementScreen> {
       child: SettlementFormView(
         settlePayment: widget.settlePayment,
         customer: widget.booking.customer,
+        offerDetails: widget.booking.offerDetails,
         staffName: widget.staffName,
         bookingTime: widget.bookingTime,
         invoiceNumber: widget.invoiceNumber,

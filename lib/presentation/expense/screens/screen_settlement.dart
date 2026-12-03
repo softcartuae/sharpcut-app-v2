@@ -4,6 +4,7 @@ import 'package:sharp_cut/cubit/auth/auth_cubit.dart';
 import 'package:sharp_cut/cubit/booking/booking_cubit.dart';
 import 'package:sharp_cut/cubit/booking/booking_state.dart';
 import 'package:sharp_cut/domain/booking/models/customer_model.dart';
+import 'package:sharp_cut/domain/booking/models/offer_details_model.dart';
 import 'package:sharp_cut/domain/booking/models/settle_payment_request_model.dart';
 import 'package:sharp_cut/domain/home/models/cart_item_model.dart';
 import 'package:sharp_cut/presentation/expense/widgets/settlement_form_view.dart';
@@ -17,6 +18,7 @@ Future<void> showSettlementDialog(
   required String? bookingTime,
   required List<CartItemModel> cartItems,
   required int? chairId,
+  OfferDetailsModel? offerDetails,
 }) {
   return showDialog(
     context: context,
@@ -29,6 +31,7 @@ Future<void> showSettlementDialog(
       bookingTime: bookingTime,
       cartItems: cartItems,
       chairId: chairId,
+      offerDetails: offerDetails,
     ),
   );
 }
@@ -40,6 +43,7 @@ class SettlementDialog extends StatefulWidget {
   final String? bookingTime;
   final List<CartItemModel> cartItems;
   final int? chairId;
+  final OfferDetailsModel? offerDetails;
 
   const SettlementDialog({
     super.key,
@@ -49,6 +53,7 @@ class SettlementDialog extends StatefulWidget {
     required this.bookingTime,
     required this.cartItems,
     required this.chairId,
+    this.offerDetails,
   });
 
   @override
@@ -110,6 +115,7 @@ class _SettlementDialogState extends State<SettlementDialog> {
       child: SettlementFormView(
         settlePayment: widget.settlePayment,
         customer: widget.customer,
+        offerDetails: widget.offerDetails,
         staffName: widget.staffName,
         bookingTime: widget.bookingTime,
         walletBalance: widget.customer?.wallet ?? 0.0,

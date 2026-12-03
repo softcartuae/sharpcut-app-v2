@@ -6,8 +6,10 @@ import 'package:sharp_cut/cubit/booking/booking_cubit.dart';
 import 'package:sharp_cut/cubit/booking/booking_state.dart';
 import 'package:sharp_cut/cubit/settlement/settlement_form_cubit.dart';
 import 'package:sharp_cut/cubit/settlement/settlement_form_state.dart';
+import 'package:sharp_cut/domain/booking/models/offer_details_model.dart';
 import 'package:sharp_cut/presentation/expense/widgets/settlement_glass_container.dart';
 import 'package:sharp_cut/presentation/expense/widgets/settlement_text_fields.dart';
+import 'package:sharp_cut/presentation/home/widgets/offer_details_banner.dart';
 import 'package:sharp_cut/utils/app_colors.dart';
 
 class SettlementTotalsSection extends StatelessWidget {
@@ -18,6 +20,7 @@ class SettlementTotalsSection extends StatelessWidget {
   final TextEditingController paidController;
   final TextEditingController curPaymentController;
   final TextEditingController balanceController;
+  final OfferDetailsModel? offerDetails;
   final VoidCallback onSettleAndPrint;
   final VoidCallback onSettle;
 
@@ -30,6 +33,7 @@ class SettlementTotalsSection extends StatelessWidget {
     required this.paidController,
     required this.curPaymentController,
     required this.balanceController,
+    this.offerDetails,
     required this.onSettleAndPrint,
     required this.onSettle,
   });
@@ -39,6 +43,10 @@ class SettlementTotalsSection extends StatelessWidget {
     return SingleChildScrollView(
       child: Column(
         children: [
+          if (offerDetails != null) ...[
+            OfferDetailsBanner(offer: offerDetails!, isDark: true),
+            const SizedBox(height: 10),
+          ],
           SettlementGlassContainer(
             padding: const EdgeInsets.all(16),
             child: Column(

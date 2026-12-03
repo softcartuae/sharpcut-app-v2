@@ -383,6 +383,9 @@ class _HomeActionSidebarState extends State<HomeActionSidebar> {
                                           ),
                                       grandTotal: serviceState.subTotal,
                                       walletAmount: walletAmount,
+                                      offerDetails: bookingState
+                                          .bookingResponse
+                                          .offerDetails,
                                       onWalletSelected: (discount) {
                                         _settlePayment(
                                           context: context,
@@ -480,6 +483,9 @@ class _HomeActionSidebarState extends State<HomeActionSidebar> {
                                       cartItems: serviceState.cartItems,
                                       chairId:
                                           bookingState.bookingResponse.chairId,
+                                      offerDetails: bookingState
+                                          .bookingResponse
+                                          .offerDetails,
                                     );
                                   }
                                 },

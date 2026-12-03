@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sharp_cut/cubit/booking/booking_cubit.dart';
 import 'package:sharp_cut/cubit/booking/booking_state.dart';
+import 'package:sharp_cut/domain/booking/models/offer_details_model.dart';
+import 'package:sharp_cut/presentation/home/widgets/offer_details_banner.dart';
 import 'package:sharp_cut/presentation/home/widgets/quick_payment_editable_field.dart';
 import 'package:sharp_cut/presentation/home/widgets/quick_payment_read_only_field.dart';
 import 'package:sharp_cut/utils/helpers/toast_helper.dart';
@@ -17,6 +19,7 @@ Future<void> showQuickPaymentPopup(
   required double grandTotal,
   double? walletAmount,
   Function(double discount)? onWalletSelected,
+  OfferDetailsModel? offerDetails,
 }) async {
   return showDialog(
     context: context,
@@ -30,6 +33,7 @@ Future<void> showQuickPaymentPopup(
         onUnPaid: onUnPaid,
         walletAmount: walletAmount,
         onWalletSelected: onWalletSelected,
+        offerDetails: offerDetails,
       );
     },
   );
@@ -43,6 +47,7 @@ class QuickPaymentDialog extends StatefulWidget {
   final Function(double discount) onUnPaid;
   final double? walletAmount;
   final Function(double discount)? onWalletSelected;
+  final OfferDetailsModel? offerDetails;
 
   const QuickPaymentDialog({
     super.key,
@@ -53,6 +58,7 @@ class QuickPaymentDialog extends StatefulWidget {
     required this.onUnPaid,
     this.walletAmount,
     this.onWalletSelected,
+    this.offerDetails,
   });
 
   @override
@@ -146,7 +152,11 @@ class _QuickPaymentDialogState extends State<QuickPaymentDialog> {
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
+            if (widget.offerDetails != null) ...[
+              OfferDetailsBanner(offer: widget.offerDetails!, isDark: false),
+              const SizedBox(height: 14),
+            ],
             QuickPaymentReadOnlyField(
               label: "Total :",
               value: widget.total.toStringAsFixed(2),

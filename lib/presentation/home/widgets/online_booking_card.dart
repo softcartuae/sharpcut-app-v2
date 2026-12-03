@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:sharp_cut/domain/booking/models/online_booking_model.dart';
 import 'package:sharp_cut/presentation/home/widgets/customer_avatar_fallback.dart';
 import 'package:sharp_cut/presentation/home/widgets/cutting_masters_dialog.dart';
+import 'package:sharp_cut/presentation/home/widgets/offer_details_badge.dart';
 import 'package:sharp_cut/presentation/home/widgets/online_booking_services_dialog.dart';
 import 'package:sharp_cut/presentation/home/widgets/online_booking_status_chip.dart';
 import 'package:sharp_cut/utils/app_colors.dart';
@@ -267,15 +268,23 @@ class OnlineBookingCard extends StatelessWidget {
           // 5. TOTAL AMOUNT (flex: 2)
           Expanded(
             flex: 2,
-            child: Text(
-              "AED ${(booking.totalAmount).toStringAsFixed(2)}",
-              overflow: TextOverflow.ellipsis,
-              maxLines: 1,
-              style: GoogleFonts.rajdhani(
-                color: AppColors.textPrimaryLight,
-                fontWeight: FontWeight.bold,
-                fontSize: 15,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  "AED ${(booking.totalAmount).toStringAsFixed(2)}",
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                  style: GoogleFonts.rajdhani(
+                    color: AppColors.textPrimaryLight,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                  ),
+                ),
+                if (booking.offerDetails != null)
+                  OfferDetailsBadge(offer: booking.offerDetails!),
+              ],
             ),
           ),
           const SizedBox(width: 8),

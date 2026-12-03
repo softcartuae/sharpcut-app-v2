@@ -24,6 +24,7 @@ import 'package:sharp_cut/utils/helpers/toast_helper.dart';
 class SettlementFormView extends StatefulWidget {
   final SettlePaymentRequestModel settlePayment;
   final CustomerModel? customer;
+  final OfferDetailsModel? offerDetails;
   final String? staffName;
   final String? bookingTime;
   final String? invoiceNumber;
@@ -53,6 +54,7 @@ class SettlementFormView extends StatefulWidget {
     super.key,
     required this.settlePayment,
     this.customer,
+    this.offerDetails,
     required this.staffName,
     required this.bookingTime,
     this.invoiceNumber,
@@ -751,6 +753,7 @@ class _SettlementFormViewState extends State<SettlementFormView> {
                                     paidController: _paidController,
                                     curPaymentController: _curPaymentController,
                                     balanceController: _balanceController,
+                                    offerDetails: widget.offerDetails,
                                     onSettleAndPrint: () =>
                                         _onSubmit(ctx, alsoPrint: true),
                                     onSettle: () =>
