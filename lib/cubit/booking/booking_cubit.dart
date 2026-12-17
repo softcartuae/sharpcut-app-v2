@@ -53,8 +53,6 @@ class BookingCubit extends Cubit<BookingState> {
     );
   }
 
-
-
   Future<void> quickPayment({
     required SettlePaymentRequestModel request,
   }) async {
