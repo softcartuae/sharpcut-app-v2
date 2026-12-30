@@ -11,7 +11,7 @@ class TestReceiptScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Dummy Shop Data
-    final dummyShop = ShopModel(
+    final dummyShop = BranchModel(
       isVatIncluded: true,
       isChargeOrServiceCanEdit: true,
       name: 'TAJ SHALEELA SALON',

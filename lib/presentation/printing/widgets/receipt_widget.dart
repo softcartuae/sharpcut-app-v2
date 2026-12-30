@@ -9,7 +9,7 @@ import 'package:sharp_cut/domain/home/models/cart_item_model.dart';
 import 'dart:ui' as ui;
 
 class ReceiptWidget extends StatelessWidget {
-  final ShopModel shopData;
+  final BranchModel shopData;
   final SettlePaymentRequestModel request;
   final List<CartItemModel> cartItems;
   final String? staffName;

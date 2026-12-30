@@ -9,7 +9,7 @@ import 'package:sharp_cut/data/local_storage/url_storage.dart';
 class ApiClient {
   static String productionBaseUrl = "https://app.sharpcutae.com/api/v2/";
   static String developmentBaseUrl = "https://saloon.softcart.io/api/v2/";
-  static String baseUrl = productionBaseUrl;
+  static String baseUrl = developmentBaseUrl;
 
   static final dio = Dio(
     BaseOptions(
@@ -82,7 +82,7 @@ class ApiClient {
   static final userExpenseGETapi = "users/expenses";
   static final shopExpenseGETapi = "shop-expenses";
   static final transactionsGETApi = "transactions";
-  static final authentcatedUserApi = "shop";
+  static final authentcatedUserApi = "branch";
   static final chairsApi = "chairs";
   static final serviceCategoriesApi = "service-categories";
   static final servicesApi = "services";

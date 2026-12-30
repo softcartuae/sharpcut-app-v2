@@ -1,4 +1,4 @@
-class ShopModel {
+class BranchModel {
   final int? id;
   final String? name;
   final String? description;
@@ -9,12 +9,10 @@ class ShopModel {
   final num? syncTime;
   final bool isChargeOrServiceCanEdit;
   final bool isVatIncluded;
-   final bool isShopExpenses;
+  final bool isShopExpenses;
   final bool isUserExpenses;
 
-
-
-  ShopModel({
+  BranchModel({
     this.id,
     this.name,
     this.description,
@@ -24,22 +22,22 @@ class ShopModel {
     this.isChair,
     this.syncTime,
     required this.isVatIncluded,
-       this.isShopExpenses = false,
+    this.isShopExpenses = false,
     this.isUserExpenses = false,
 
     required this.isChargeOrServiceCanEdit,
   });
 
-  factory ShopModel.fromJson(Map<String, dynamic> json) {
+  factory BranchModel.fromJson(Map<String, dynamic> json) {
     num syncTime = (json['sync_time'] ?? 15);
 
     if (syncTime < 15) {
       syncTime = 15;
     }
 
-    return ShopModel(
+    return BranchModel(
       isVatIncluded: json['is_vat'] ?? false,
-       isShopExpenses: json['is_shop_expenses'] ?? false,
+      isShopExpenses: json['is_shop_expenses'] ?? false,
       isUserExpenses: json['is_user_expenses'] ?? false,
 
       isChargeOrServiceCanEdit: json['is_service_price_editable'] ?? false,
@@ -64,7 +62,7 @@ class ShopModel {
       'mode': mode,
       'is_chair': isChair,
       'sync_time': syncTime,
-          'is_shop_expenses': isShopExpenses,
+      'is_shop_expenses': isShopExpenses,
       'is_user_expenses': isUserExpenses,
     };
   }

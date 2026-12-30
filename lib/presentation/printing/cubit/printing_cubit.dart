@@ -135,7 +135,7 @@ class PrintingCubit extends Cubit<PrintingState> {
 
   Future<void> printInvoice({
     required SettlePaymentRequestModel request,
-    required ShopModel shopData,
+    required BranchModel shopData,
     required List<CartItemModel> cartItems,
     required double balanceAmount,
     required String? staffName,
@@ -303,7 +303,7 @@ class PrintingCubit extends Cubit<PrintingState> {
 
   Future<void> printCloseRegisterReport({
     required CloseRegisterReportModel report,
-    required ShopModel shop,
+    required BranchModel shop,
     required int? printCount,
   }) async {
     if (state.isServerPrinting) {

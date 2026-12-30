@@ -91,10 +91,12 @@ class _ReportDataTableState extends State<ReportDataTable> {
                                       child: ListView.builder(
                                         controller: _verticalScrollController,
                                         padding: EdgeInsets.zero,
-                                        itemCount: state.transactions.length +
+                                        itemCount:
+                                            state.transactions.length +
                                             (state.isLoadingMore ? 1 : 0),
                                         itemBuilder: (context, index) {
-                                          if (index == state.transactions.length) {
+                                          if (index ==
+                                              state.transactions.length) {
                                             return const Padding(
                                               padding: EdgeInsets.symmetric(
                                                 vertical: 16.0,
@@ -103,19 +105,19 @@ class _ReportDataTableState extends State<ReportDataTable> {
                                                 child: SizedBox(
                                                   width: 24,
                                                   height: 24,
-                                                  child: CircularProgressIndicator(
-                                                    strokeWidth: 2.5,
-                                                  ),
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                        strokeWidth: 2.5,
+                                                      ),
                                                 ),
                                               ),
                                             );
                                           }
                                           return ReportTableRow(
                                             paymentSettleFunction: () {
-
                                               final booking =
                                                   state.transactions[index];
-                                                  
+
                                               showDialog(
                                                 context: context,
                                                 barrierDismissible: true,
@@ -324,7 +326,7 @@ class _ReportDataTableState extends State<ReportDataTable> {
                                               );
                                             },
                                             printTheInvoice: () {
-                                              final ShopModel? shopData =
+                                              final BranchModel? shopData =
                                                   context
                                                       .read<AuthCubit>()
                                                       .currentShop;
@@ -476,7 +478,7 @@ class _ReportDataTableState extends State<ReportDataTable> {
                                               }
                                             },
                                             viewFunction: () {
-                                              final ShopModel? shopData =
+                                              final BranchModel? shopData =
                                                   context
                                                       .read<AuthCubit>()
                                                       .currentShop;

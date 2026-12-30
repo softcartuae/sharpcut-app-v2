@@ -19,7 +19,7 @@ abstract class PrintingRepo {
   Future<void> printInvoice({
     required Printer printer,
     required SettlePaymentRequestModel request,
-    required ShopModel shopData,
+    required BranchModel shopData,
     required double balanceAmount,
     required List<CartItemModel> cartItems,
     required String? staffName,
@@ -42,7 +42,7 @@ abstract class PrintingRepo {
   Future<void> printCloseRegisterReport({
     required Printer printer,
     required CloseRegisterReportModel report,
-    required ShopModel shop,
+    required BranchModel shop,
     int copies = 1,
     bool openDrawer = false,
   });

@@ -3,7 +3,7 @@ import 'package:sharp_cut/domain/auth/models/shop_model.dart';
 
 abstract class AuthRepo {
   Future<Either<String, String>> login(String licenseNo);
-  Future<ShopModel> getUser();
+  Future<BranchModel> getUser();
   Future<String> getAppVersion();
   Future<void> logout();
   Future<void> getInvoiceSettings();

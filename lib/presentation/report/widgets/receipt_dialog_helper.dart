@@ -10,7 +10,7 @@ import 'package:sharp_cut/presentation/printing/widgets/receipt_widget.dart';
 void showReceiptDialog(
   BuildContext context, {
   required BookingResponseModel booking,
-  required ShopModel shopData,
+  required BranchModel shopData,
 }) {
   // Map BookingResponseModel to List<CartItemModel>
   final List<CartItemModel> cartItems =
@@ -69,7 +69,7 @@ void showReceiptDialog(
                   shopData: shopData,
                   request: request,
                   cartItems: cartItems,
-              
+
                   endTime: booking.endTime,
                 ),
               ),

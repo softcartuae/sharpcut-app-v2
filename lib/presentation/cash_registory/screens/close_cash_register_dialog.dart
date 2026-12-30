@@ -84,7 +84,7 @@ class _CloseCashRegisterDialogState extends State<CloseCashRegisterDialog> {
           ToastHelper.showSuccess(state.response.message);
           final report = state.response.report;
           if (report != null) {
-            final ShopModel? shop = context.read<AuthCubit>().currentShop;
+            final BranchModel? shop = context.read<AuthCubit>().currentShop;
             if (shop != null) {
               context.read<PrintingCubit>().printCloseRegisterReport(
                 report: report,

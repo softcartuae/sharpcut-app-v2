@@ -100,12 +100,12 @@ class AuthRepoImpl implements AuthRepo {
   }
 
   @override
-  Future<ShopModel> getUser() async {
+  Future<BranchModel> getUser() async {
     try {
       final response = await ApiClient.dio.get(ApiClient.authentcatedUserApi);
 
       if (response.statusCode == 200) {
-        final shopModel = ShopModel.fromJson(response.data);
+        final shopModel = BranchModel.fromJson(response.data);
         // Cache the user for offline access
         await tokenStorage.saveShopModel(jsonEncode(shopModel.toJson()));
         return shopModel;
@@ -118,7 +118,7 @@ class AuthRepoImpl implements AuthRepo {
       final cachedUserStr = await tokenStorage.getShopModel();
       if (cachedUserStr != null) {
         final Map<String, dynamic> cachedUserJson = jsonDecode(cachedUserStr);
-        return ShopModel.fromJson(cachedUserJson);
+        return BranchModel.fromJson(cachedUserJson);
       }
       throw Exception("Get user error and no cached user found: $e");
     }

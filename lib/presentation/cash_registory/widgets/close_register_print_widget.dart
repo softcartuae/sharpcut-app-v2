@@ -6,7 +6,7 @@ import 'package:sharp_cut/domain/cash_registory/models/close_register_report_mod
 
 class CloseRegisterPrintWidget extends StatelessWidget {
   final CloseRegisterReportModel report;
-  final ShopModel shop;
+  final BranchModel shop;
   final double? width;
 
   const CloseRegisterPrintWidget({
