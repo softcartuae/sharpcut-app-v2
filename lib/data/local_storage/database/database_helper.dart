@@ -39,7 +39,7 @@ class DatabaseHelper {
     await db.execute('''
       CREATE TABLE chairs (
         id INTEGER PRIMARY KEY,
-        shop_id INTEGER,
+        branch_id INTEGER,
         name TEXT,
         description TEXT,
         position INTEGER,
@@ -204,7 +204,7 @@ class DatabaseHelper {
       // ChairModel has a 'transaction' field.
       chairModel = ChairModel(
         id: chairModel.id,
-        shopId: chairModel.shopId,
+        branchId: chairModel.branchId,
         name: chairModel.name,
         description: chairModel.description,
         position: chairModel.position,

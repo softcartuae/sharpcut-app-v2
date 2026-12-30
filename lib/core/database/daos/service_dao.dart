@@ -16,10 +16,10 @@ class ServiceDao {
       for (var category in categories) {
         batch.rawInsert(
           '''
-          INSERT INTO service_categories (id, shop_id, name, description, status, created_at, updated_at) 
+          INSERT INTO service_categories (id, branch_id, name, description, status, created_at, updated_at) 
           VALUES (?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(id) DO UPDATE SET 
-            shop_id=excluded.shop_id, 
+            branch_id=excluded.branch_id, 
             name=excluded.name, 
             description=excluded.description,
             status=excluded.status,
@@ -28,7 +28,7 @@ class ServiceDao {
           ''',
           [
             category['id'],
-            category['shop_id'],
+            category['branch_id'],
             category['name'],
             category['description'],
             category['status'],

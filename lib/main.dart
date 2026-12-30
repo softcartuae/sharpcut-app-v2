@@ -30,6 +30,7 @@ import 'package:sharp_cut/presentation/splash/screens/splash_screen.dart';
 import 'package:sharp_cut/utils/simple_bloc_observer.dart';
 
 import 'package:sharp_cut/utils/theme.dart';
+import 'package:sharp_cut/utils/helpers/app_scroll_behavior.dart';
 import 'package:sharp_cut/presentation/login/screens/screen_login.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
@@ -269,6 +270,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return MaterialApp(
       navigatorKey: navigatorKey,
+      scrollBehavior: AppScrollBehavior(),
       debugShowCheckedModeBanner: false,
       title: 'Spark Cut',
       theme: appTheme,

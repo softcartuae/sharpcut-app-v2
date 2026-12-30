@@ -2,7 +2,7 @@ import 'package:sharp_cut/domain/booking/models/booking_response_model.dart';
 
 class ChairModel {
   final int? id;
-  final int? shopId;
+  final int? branchId;
   final String? name;
   final String? description;
   final int? position;
@@ -14,7 +14,7 @@ class ChairModel {
 
   ChairModel({
     this.id,
-    this.shopId,
+    this.branchId,
     this.name,
     this.description,
     this.position,
@@ -29,7 +29,7 @@ class ChairModel {
     return ChairModel(
       id: json['id'],
       liveState: json["live_status"],
-      shopId: json['shop_id'],
+      branchId: json['branch_id'] ?? json['shop_id'],
       name: json['name'],
       description: json['description'],
       position: json['position'],
@@ -45,7 +45,7 @@ class ChairModel {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'shop_id': shopId,
+      'branch_id': branchId,
       'name': name,
       'description': description,
       'position': position,

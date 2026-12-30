@@ -1,6 +1,6 @@
 class CategoryModel {
   final int? id;
-  final int? shopId;
+  final int? branchId;
   final String? name;
   final String? description;
   final int? status;
@@ -9,7 +9,7 @@ class CategoryModel {
 
   CategoryModel({
     this.id,
-    this.shopId,
+    this.branchId,
     this.name,
     this.description,
     this.status,
@@ -20,7 +20,7 @@ class CategoryModel {
   factory CategoryModel.fromJson(Map<String, dynamic> json) {
     return CategoryModel(
       id: json['id'] as int?,
-      shopId: json['shop_id'] as int?,
+      branchId: (json['branch_id'] ?? json['shop_id']) as int?,
       name: json['name'] as String?,
       description: json['description'] as String?,
       status: json['status'] as int?,
@@ -32,7 +32,7 @@ class CategoryModel {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'shop_id': shopId,
+      'branch_id': branchId,
       'name': name,
       'description': description,
       'status': status,

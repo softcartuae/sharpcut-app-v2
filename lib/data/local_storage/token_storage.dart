@@ -6,6 +6,7 @@ class TokenStorage {
   static const String _deviceIdKey = 'device_id';
   static const String _modeKey = 'auth_mode';
   static const String _isChairKey = 'auth_is_chair';
+  static const String _isCashierKey = 'auth_is_cashier';
   static const String _syncTimeKey = 'auth_sync_time';
   static const String _shopModelKey = 'auth_shop_model';
 
@@ -49,6 +50,16 @@ class TokenStorage {
     return prefs.getBool(_isChairKey);
   }
 
+  Future<void> saveIsCashier(bool isCashier) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_isCashierKey, isCashier);
+  }
+
+  Future<bool?> getIsCashier() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_isCashierKey);
+  }
+
   Future<void> saveSyncTime(int minutes) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_syncTimeKey, minutes);
@@ -56,7 +67,7 @@ class TokenStorage {
 
   Future<int> getSyncTime() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getInt(_syncTimeKey) ?? 15; // Default to 30 mins
+    return prefs.getInt(_syncTimeKey) ?? 15; // Default to 15 mins
   }
 
   Future<void> saveShopModel(String shopModelJson) async {
@@ -74,6 +85,7 @@ class TokenStorage {
     await prefs.remove(_tokenKey);
     await prefs.remove(_modeKey);
     await prefs.remove(_isChairKey);
+    await prefs.remove(_isCashierKey);
     await prefs.remove(_syncTimeKey);
     await prefs.remove(_shopModelKey);
   }

@@ -2,7 +2,7 @@ import 'package:sharp_cut/domain/home/models/chair_model.dart';
 
 class ChairEntity {
   final int? id;
-  final int? shopId;
+  final int? branchId;
   final String? name;
   final String? description;
   final int? position;
@@ -13,7 +13,7 @@ class ChairEntity {
 
   ChairEntity({
     this.id,
-    this.shopId,
+    this.branchId,
     this.name,
     this.description,
     this.position,
@@ -26,7 +26,7 @@ class ChairEntity {
   factory ChairEntity.fromJson(Map<String, dynamic> json) {
     return ChairEntity(
       id: json['id'] as int?,
-      shopId: json['shop_id'] as int?,
+      branchId: (json['branch_id'] ?? json['shop_id']) as int?,
       name: json['name'] as String?,
       description: json['description'] as String?,
       position: json['position'] as int?,
@@ -40,7 +40,7 @@ class ChairEntity {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'shop_id': shopId,
+      'branch_id': branchId,
       'name': name,
       'description': description,
       'position': position,
@@ -54,7 +54,7 @@ class ChairEntity {
   factory ChairEntity.fromModel(ChairModel model) {
     return ChairEntity(
       id: model.id,
-      shopId: model.shopId,
+      branchId: model.branchId,
       name: model.name,
       description: model.description,
       position: model.position,
@@ -68,7 +68,7 @@ class ChairEntity {
   ChairModel toModel() {
     return ChairModel(
       id: id,
-      shopId: shopId,
+      branchId: branchId,
       name: name,
       description: description,
       position: position,

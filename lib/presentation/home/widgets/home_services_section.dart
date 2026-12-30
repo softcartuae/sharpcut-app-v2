@@ -42,7 +42,7 @@ import 'package:sharp_cut/utils/helpers/toast_helper.dart';
 import 'package:sharp_cut/utils/helpers/icon_helper.dart';
 import 'package:sharp_cut/utils/comon/validate_password.dart';
 import 'package:sharp_cut/domain/booking/models/settle_payment_request_model.dart';
-import 'package:sharp_cut/utils/helpers/check_no_chair.dart';
+import 'package:sharp_cut/utils/helpers/shop_config_helper.dart';
 import 'package:sharp_cut/utils/helpers/booking_flow_helper.dart';
 import 'package:sharp_cut/presentation/home/widgets/cancellation_dialog.dart';
 import 'package:sharp_cut/cubit/booking/booking_form_cubit.dart';
@@ -357,7 +357,7 @@ class _HomeServicesSectionState extends State<HomeServicesSection> {
         BlocListener<ChairCubit, ChairState>(
           listener: (context, state) {
             final shop = context.read<AuthCubit>().currentShop;
-            final isNoChair = CheckNoChair.checkIsThisAppNoChairOrNot(shop);
+            final isNoChair = ShopConfigHelper.isNoChairMode(shop);
             final bookingState = context.read<BookingCubit>().state;
 
             if (isNoChair && state is ChairSuccess && state.chairs.isNotEmpty) {
@@ -719,7 +719,7 @@ class _HomeServicesSectionState extends State<HomeServicesSection> {
                                         .read<AuthCubit>()
                                         .currentShop;
                                     final canEdit =
-                                        CheckNoChair.checkShopCanEditServiceOrCharge(
+                                        ShopConfigHelper.canEditServiceOrCharge(
                                           shop,
                                         );
 
@@ -824,10 +824,10 @@ class _HomeServicesSectionState extends State<HomeServicesSection> {
                             final shop = context.read<AuthCubit>().currentShop;
 
                             final isShowUserExpenses =
-                                CheckNoChair.checkShowUserExpenses(shop);
+                                ShopConfigHelper.showUserExpenses(shop);
 
                             final isShowShopExpenses =
-                                CheckNoChair.checkShowShopExpenses(shop);
+                                ShopConfigHelper.showShopExpenses(shop);
 
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -925,7 +925,7 @@ class _HomeServicesSectionState extends State<HomeServicesSection> {
                                           .read<AuthCubit>()
                                           .currentShop;
                                       final isNoChair =
-                                          CheckNoChair.checkIsThisAppNoChairOrNot(
+                                          ShopConfigHelper.isNoChairMode(
                                             shop,
                                           );
                                       if (!isNoChair) {
@@ -1346,7 +1346,7 @@ class _HomeServicesSectionState extends State<HomeServicesSection> {
                                           .read<AuthCubit>()
                                           .currentShop;
                                       final isNoChair =
-                                          CheckNoChair.checkIsThisAppNoChairOrNot(
+                                          ShopConfigHelper.isNoChairMode(
                                             shop,
                                           );
 

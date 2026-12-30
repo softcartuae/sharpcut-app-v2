@@ -32,7 +32,12 @@ class AuthInterceptor extends Interceptor {
 
     final isChair = await tokenStorage.getIsChair();
     if (isChair != null) {
-      options.headers['is_chair'] = !isChair;
+      options.headers['is-chair'] = isChair;
+    }
+
+    final isCashier = await tokenStorage.getIsCashier();
+    if (isCashier != null) {
+      options.headers['is-cashier'] = isCashier;
     }
 
     super.onRequest(options, handler);

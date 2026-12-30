@@ -11,7 +11,7 @@ class ShopExpenseRepoImpl implements ShopExpenseRepo {
   }) async {
     try {
       final response = await ApiClient.dio.get(
-        "${ApiClient.shopExpenseGETapi}?user_id=$staffId",
+        "${ApiClient.branchExpenseGETapi}?user_id=$staffId",
       );
 
       if (response.statusCode == 200) {
@@ -48,7 +48,7 @@ class ShopExpenseRepoImpl implements ShopExpenseRepo {
   }) async {
     try {
       final response = await ApiClient.dio.post(
-        ApiClient.shopExpensePostApi,
+        ApiClient.branchExpensePostApi,
         data: {"user_id": staffId, "items": items},
       );
 
@@ -79,7 +79,7 @@ class ShopExpenseRepoImpl implements ShopExpenseRepo {
   Future<Either<String, String>> deleteShopExpense({required int id}) async {
     try {
       final response = await ApiClient.dio.delete(
-        "${ApiClient.shopExpenseGETapi}/$id",
+        "${ApiClient.branchExpenseGETapi}/$id",
       );
 
       if (response.statusCode == 200 || response.statusCode == 204) {
@@ -108,7 +108,7 @@ class ShopExpenseRepoImpl implements ShopExpenseRepo {
   }) async {
     try {
       final response = await ApiClient.dio.put(
-        "${ApiClient.shopExpenseGETapi}/$id",
+        "${ApiClient.branchExpenseGETapi}/$id",
         data: data,
       );
 

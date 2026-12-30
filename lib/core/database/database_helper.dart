@@ -86,7 +86,7 @@ class DatabaseHelper {
     await db.execute('''
       CREATE TABLE chairs (
         id INTEGER PRIMARY KEY,
-        shop_id INTEGER,
+        branch_id INTEGER,
         name TEXT NOT NULL,
         live_status TEXT,
         description TEXT,
@@ -101,7 +101,7 @@ class DatabaseHelper {
     await db.execute('''
       CREATE TABLE service_categories (
         id INTEGER PRIMARY KEY,
-        shop_id INTEGER,
+        branch_id INTEGER,
         name TEXT NOT NULL,
         description TEXT,
         status INTEGER NOT NULL,
@@ -276,8 +276,8 @@ class DatabaseHelper {
       chairDao.getChairsWithStatus();
   Future<Map<String, dynamic>?> getChairWithActiveTransaction(int chairId) =>
       chairDao.getChairWithActiveTransaction(chairId);
-  Future<int?> getShopIdForChair(int chairId) =>
-      chairDao.getShopIdForChair(chairId);
+  Future<int?> getBranchIdForChair(int chairId) =>
+      chairDao.getBranchIdForChair(chairId);
 
   // Service
   Future<void> insertServiceCategories(List<Map<String, dynamic>> categories) =>

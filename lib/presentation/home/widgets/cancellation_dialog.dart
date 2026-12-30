@@ -9,7 +9,7 @@ import 'package:sharp_cut/utils/app_colors.dart';
 import 'package:sharp_cut/utils/helpers/enums.dart';
 import 'package:sharp_cut/utils/helpers/toast_helper.dart';
 import 'package:sharp_cut/cubit/auth/auth_cubit.dart';
-import 'package:sharp_cut/utils/helpers/check_no_chair.dart';
+import 'package:sharp_cut/utils/helpers/shop_config_helper.dart';
 
 class CancellationDialog extends StatefulWidget {
   final int transactionId;
@@ -65,6 +65,11 @@ class _CancellationDialogState extends State<CancellationDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final adminPasswordRequired = ShopConfigHelper.isPasswordRequired(
+      shop: context.read<AuthCubit>().currentShop,
+      isAdmin: true,
+    );
+
     return BlocListener<BookingCubit, BookingState>(
       listener: (context, state) {
         if (state is BookingCancelled) {
@@ -176,15 +181,10 @@ class _CancellationDialogState extends State<CancellationDialog> {
                 ),
               ),
 
-              if (!CheckNoChair.checkIsThisAppNoChairOrNot(
-                context.read<AuthCubit>().currentShop,
-              ))
-                const SizedBox(height: 16),
+              if (adminPasswordRequired) const SizedBox(height: 16),
 
               // Password Field
-              if (!CheckNoChair.checkIsThisAppNoChairOrNot(
-                context.read<AuthCubit>().currentShop,
-              ))
+              if (adminPasswordRequired)
                 Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(8),
@@ -280,12 +280,13 @@ class _CancellationDialogState extends State<CancellationDialog> {
                                     final shop = context
                                         .read<AuthCubit>()
                                         .currentShop;
-                                    final isNoChair =
-                                        CheckNoChair.checkIsThisAppNoChairOrNot(
-                                          shop,
+                                    final needsAdminPassword =
+                                        ShopConfigHelper.isPasswordRequired(
+                                          shop: shop,
+                                          isAdmin: true,
                                         );
 
-                                    if (!isNoChair &&
+                                    if (needsAdminPassword &&
                                         _passwordController.text.isEmpty) {
                                       ToastHelper.showError(
                                         "Please enter password",
@@ -303,9 +304,9 @@ class _CancellationDialogState extends State<CancellationDialog> {
                                     context.read<BookingCubit>().cancelBooking(
                                       transactionId: widget.transactionId,
                                       userId: selectedStaff!.id,
-                                      userPassword: isNoChair
-                                          ? DefaultPassword.x9rQ7mK2ZL8.name
-                                          : _passwordController.text,
+                                      userPassword: needsAdminPassword
+                                          ? _passwordController.text
+                                          : DefaultPassword.x9rQ7mK2ZL8.name,
                                       reason: _reasonController.text,
                                     );
                                   },

@@ -6,6 +6,7 @@ class BranchModel {
   final String? vatNo;
   final String? mode;
   final bool? isChair;
+  final bool? isCashier;
   final num? syncTime;
   final bool isChargeOrServiceCanEdit;
   final bool isVatIncluded;
@@ -20,11 +21,11 @@ class BranchModel {
     this.mode,
     this.vatNo,
     this.isChair,
+    this.isCashier,
     this.syncTime,
     required this.isVatIncluded,
     this.isShopExpenses = false,
     this.isUserExpenses = false,
-
     required this.isChargeOrServiceCanEdit,
   });
 
@@ -37,9 +38,9 @@ class BranchModel {
 
     return BranchModel(
       isVatIncluded: json['is_vat'] ?? false,
-      isShopExpenses: json['is_shop_expenses'] ?? false,
+      isShopExpenses:
+          json['is_branch_expenses'] ?? json['is_shop_expenses'] ?? false,
       isUserExpenses: json['is_user_expenses'] ?? false,
-
       isChargeOrServiceCanEdit: json['is_service_price_editable'] ?? false,
       id: json['id'],
       name: json['name'],
@@ -48,6 +49,7 @@ class BranchModel {
       vatNo: json['vat_no'],
       mode: json['mode'],
       isChair: json['is_chair'],
+      isCashier: json['is_cashier'],
       syncTime: syncTime,
     );
   }
@@ -61,9 +63,13 @@ class BranchModel {
       'vat_no': vatNo,
       'mode': mode,
       'is_chair': isChair,
+      'is_cashier': isCashier,
       'sync_time': syncTime,
-      'is_shop_expenses': isShopExpenses,
+      'is_vat': isVatIncluded,
+      'is_service_price_editable': isChargeOrServiceCanEdit,
+      'is_branch_expenses': isShopExpenses,
       'is_user_expenses': isUserExpenses,
     };
   }
 }
+

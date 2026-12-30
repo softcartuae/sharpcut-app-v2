@@ -14,10 +14,10 @@ class ChairDao {
       for (var chair in chairs) {
         batch.rawInsert(
           '''
-          INSERT INTO chairs (id, shop_id, name, live_status, description, position, status, created_at, updated_at) 
+          INSERT INTO chairs (id, branch_id, name, live_status, description, position, status, created_at, updated_at) 
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(id) DO UPDATE SET 
-            shop_id=excluded.shop_id, 
+            branch_id=excluded.branch_id, 
             name=excluded.name, 
             live_status=excluded.live_status,
             description=excluded.description,
@@ -28,7 +28,7 @@ class ChairDao {
           ''',
           [
             chair['id'],
-            chair['shop_id'],
+            chair['branch_id'],
             chair['name'],
             chair['live_status'],
             chair['description'],
@@ -150,16 +150,16 @@ class ChairDao {
     return result;
   }
 
-  Future<int?> getShopIdForChair(int chairId) async {
+  Future<int?> getBranchIdForChair(int chairId) async {
     final db = await _dbFuture;
     final result = await db.query(
       'chairs',
-      columns: ['shop_id'],
+      columns: ['branch_id'],
       where: 'id = ?',
       whereArgs: [chairId],
     );
     if (result.isNotEmpty) {
-      return result.first['shop_id'] as int?;
+      return result.first['branch_id'] as int?;
     }
     return null;
   }

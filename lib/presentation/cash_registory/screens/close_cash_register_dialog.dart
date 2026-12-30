@@ -5,7 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:sharp_cut/cubit/auth/auth_cubit.dart';
 import 'package:sharp_cut/cubit/cash_registory/cash_registory_cubit.dart';
 import 'package:sharp_cut/cubit/cash_registory/cash_registory_state.dart';
-import 'package:sharp_cut/domain/auth/models/shop_model.dart';
+import 'package:sharp_cut/domain/auth/models/branch_model.dart';
 import 'package:sharp_cut/domain/cash_registory/models/close_register_model.dart';
 import 'package:sharp_cut/presentation/home/widgets/action_button.dart';
 import 'package:sharp_cut/presentation/printing/cubit/printing_cubit.dart';
@@ -13,7 +13,7 @@ import 'package:sharp_cut/utils/helpers/enums.dart';
 import 'package:sharp_cut/utils/helpers/toast_helper.dart';
 import 'package:sharp_cut/cubit/home/chair_cubit.dart';
 import 'package:sharp_cut/domain/home/models/staff_model.dart';
-import 'package:sharp_cut/utils/helpers/check_no_chair.dart';
+import 'package:sharp_cut/utils/helpers/shop_config_helper.dart';
 
 class CloseCashRegisterDialog extends StatefulWidget {
   const CloseCashRegisterDialog({
@@ -76,7 +76,10 @@ class _CloseCashRegisterDialogState extends State<CloseCashRegisterDialog> {
     final chairCubit = context.read<ChairCubit>();
     List<StaffModel> staffList = List<StaffModel>.from(chairCubit.staffs);
     final shop = context.read<AuthCubit>().currentShop;
-    final isNoChair = CheckNoChair.checkIsThisAppNoChairOrNot(shop);
+    final needsPassword = ShopConfigHelper.isPasswordRequired(
+      shop: shop,
+      isAdmin: _selectedStaff?.role == Role.admin,
+    );
     return BlocListener<CashRegistoryCubit, CashRegistoryState>(
       listener: (context, state) {
         if (state is CashRegistoryCloseSuccess) {
@@ -268,7 +271,7 @@ class _CloseCashRegisterDialogState extends State<CloseCashRegisterDialog> {
                 const SizedBox(height: 16),
 
                 // Password Field
-                if (!isNoChair)
+                if (needsPassword)
                   TextField(
                     controller: _passwordController,
                     obscureText: _obscurePassword,
@@ -305,7 +308,7 @@ class _CloseCashRegisterDialogState extends State<CloseCashRegisterDialog> {
                       ),
                     ),
                   ),
-                if (!isNoChair) const SizedBox(height: 16),
+                if (needsPassword) const SizedBox(height: 16),
 
                 Text(
                   "Closing Amount",
@@ -381,7 +384,8 @@ class _CloseCashRegisterDialogState extends State<CloseCashRegisterDialog> {
                             ToastHelper.showError("Please select an admin");
                             return;
                           }
-                          if (!isNoChair && _passwordController.text.isEmpty) {
+                          if (needsPassword &&
+                              _passwordController.text.isEmpty) {
                             ToastHelper.showError("Please enter password");
                             return;
                           }
@@ -404,9 +408,9 @@ class _CloseCashRegisterDialogState extends State<CloseCashRegisterDialog> {
                             amount: amount,
                             userId: _selectedStaff!.id,
                             role: _selectedStaff!.role,
-                            password: isNoChair
-                                ? DefaultPassword.x9rQ7mK2ZL8.name
-                                : _passwordController.text,
+                            password: needsPassword
+                                ? _passwordController.text
+                                : DefaultPassword.x9rQ7mK2ZL8.name,
                           );
                         },
                       ),

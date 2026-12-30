@@ -11,7 +11,7 @@ import 'package:flutter_thermal_printer/utils/printer.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:image/image.dart' as img;
 
-import 'package:sharp_cut/domain/auth/models/shop_model.dart';
+import 'package:sharp_cut/domain/auth/models/branch_model.dart';
 import 'package:sharp_cut/domain/booking/models/settle_payment_request_model.dart';
 import 'package:sharp_cut/domain/home/models/cart_item_model.dart';
 import 'package:sharp_cut/domain/printing/printing_repo.dart';
