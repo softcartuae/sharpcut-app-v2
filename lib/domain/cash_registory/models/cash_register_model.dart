@@ -2,6 +2,7 @@ import 'package:sharp_cut/utils/helpers/convertion.dart';
 
 class CashRegisterModel {
   final int? id;
+  final int? branchId;
   final int? openedBy;
   final int? closedBy;
   final String? openedByType;
@@ -16,6 +17,7 @@ class CashRegisterModel {
 
   CashRegisterModel({
     this.id,
+    this.branchId,
     this.openedBy,
     this.closedBy,
     this.openedByType,
@@ -32,6 +34,7 @@ class CashRegisterModel {
   factory CashRegisterModel.fromJson(Map<String, dynamic> json) {
     return CashRegisterModel(
       id: json['id'],
+      branchId: (json['branch_id'] as num?)?.toInt(),
       openedBy: json['opened_by'],
       closedBy: json['closed_by'],
       openedByType: json['opened_by_type'],
@@ -49,6 +52,7 @@ class CashRegisterModel {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'branch_id': branchId,
       'opened_by': openedBy,
       'closed_by': closedBy,
       'opened_by_type': openedByType,

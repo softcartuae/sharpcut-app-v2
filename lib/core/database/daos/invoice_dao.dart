@@ -1,4 +1,6 @@
 import 'dart:developer';
+import 'package:sharp_cut/core/database/db_sanitizer.dart';
+import 'package:sharp_cut/data/local_storage/token_storage.dart';
 import 'package:sqflite/sqflite.dart';
 
 class InvoiceDao {
@@ -26,7 +28,12 @@ class InvoiceDao {
       await txn.delete(
         'invoice_settings',
       ); // Clear old settings (safety, though we checked count)
-      await txn.insert('invoice_settings', settings);
+      final filtered = await DbSanitizer.filterForTable(
+        txn,
+        'invoice_settings',
+        settings,
+      );
+      await txn.insert('invoice_settings', filtered);
     });
     log("Invoice settings saved");
   }
@@ -60,7 +67,9 @@ class InvoiceDao {
       final fyEnd = fyStart + 1;
       final currentFY = '$fyStart-$fyEnd';
 
-      db.insert('invoice_settings', {
+      final branchId = await TokenStorage().getBranchId();
+      await db.insert('invoice_settings', {
+        'branch_id': branchId,
         'invoice_prefix': 'INV',
         'financial_year': currentFY,
         'count': 1,

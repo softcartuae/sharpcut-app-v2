@@ -20,30 +20,98 @@ class MasterSyncCubit extends Cubit<MasterSyncState> {
     required ServiceCubit serviceCubit,
     required SyncCubit syncCubit,
   }) async {
+    if (state is MasterSyncLoading) {
+      return;
+    }
     try {
-      // Stage 1: Chairs & Staffs (0% - 15%)
+      // Stage 1: Push Offline Cash Registers & Transactions to Server FIRST (0% - 20%)
+      emit(
+        MasterSyncLoading(
+          message: 'Uploading Offline Transactions to Server...',
+          progress: 0.05,
+          stepDetail: 'Step 1 of 5 • Preparing batch upload...',
+        ),
+      );
+      final uploadResult = await _syncToServer.syncTransactionsToServer(
+        onProgress: (batchCount, totalItems) {
+          double batchProgress = (0.05 + (batchCount * 0.03)).clamp(0.05, 0.19);
+          emit(
+            MasterSyncLoading(
+              message: 'Uploading Offline Transactions to Server...',
+              progress: batchProgress,
+              stepDetail: 'Batch #$batchCount • $totalItems transactions uploaded',
+            ),
+          );
+        },
+      );
+
+      if (uploadResult.isLeft()) {
+        String errorMsg = uploadResult.fold((l) => l, (r) => '');
+        emit(MasterSyncError('Upload Failed: $errorMsg'));
+        return;
+      }
+
+      // Stage 2: Chairs & Staffs (20% - 35%)
       emit(
         MasterSyncLoading(
           message: 'Fetching Chairs & Staff Data...',
-          progress: 0.10,
-          stepDetail: 'Step 1 of 5',
+          progress: 0.25,
+          stepDetail: 'Step 2 of 5',
         ),
       );
       await chairCubit.getChairsAndStaffs(forceRefresh: true);
 
-      // Stage 2: Server Transactions Down-Sync (15% - 60%)
+      // Stage 3: Categories Sync (35% - 45%)
+      emit(
+        MasterSyncLoading(
+          message: 'Downloading Service Categories...',
+          progress: 0.35,
+          stepDetail: 'Step 3 of 5',
+        ),
+      );
+      await serviceCubit.getCategories();
+
+      // Stage 4: Cash Registers Down-Sync (45% - 60%)
+      emit(
+        MasterSyncLoading(
+          message: 'Downloading Cash Registers Data...',
+          progress: 0.45,
+          stepDetail: 'Step 4 of 5 • Initializing cursor...',
+        ),
+      );
+      final cashRegResult = await _syncToServer.syncCashRegistersFromServer(
+        onProgress: (chunkCount, totalItems) {
+          double factor = 1.0 - math.exp(-chunkCount / 10.0);
+          double chunkProgress = (0.45 + (0.14 * factor)).clamp(0.45, 0.59);
+          emit(
+            MasterSyncLoading(
+              message: 'Downloading Cash Registers Data...',
+              progress: chunkProgress,
+              stepDetail: 'Chunk #$chunkCount • $totalItems registers processed',
+            ),
+          );
+        },
+      );
+
+      if (cashRegResult.isLeft()) {
+        String errorMsg = cashRegResult.fold((l) => l, (r) => '');
+        emit(MasterSyncError('Failed to sync cash registers: $errorMsg'));
+        return;
+      }
+
+      // Stage 5: Server Transactions Down-Sync (60% - 100%)
       emit(
         MasterSyncLoading(
           message: 'Downloading Server Transactions...',
-          progress: 0.15,
-          stepDetail: 'Step 2 of 5 • Initializing cursor...',
+          progress: 0.60,
+          stepDetail: 'Step 5 of 5 • Initializing cursor...',
         ),
       );
       final result = await _syncToServer.syncTransactionsFromServer(
         onProgress: (chunkCount, totalItems) {
-          // Dynamic progress from 0.15 up to 0.60 smoothly for any number of chunks
+          // Dynamic progress from 0.60 up to 0.98 smoothly for any number of chunks
           double factor = 1.0 - math.exp(-chunkCount / 25.0);
-          double chunkProgress = (0.15 + (0.44 * factor)).clamp(0.15, 0.59);
+          double chunkProgress = (0.60 + (0.38 * factor)).clamp(0.60, 0.98);
           emit(
             MasterSyncLoading(
               message: 'Downloading Server Transactions...',
@@ -61,71 +129,6 @@ class MasterSyncCubit extends Cubit<MasterSyncState> {
             'Failed to sync transactions: $errorMsg. Please check internet connection.',
           ),
         );
-        return;
-      }
-
-      // Stage 3: Cash Registers Sync (60% - 75%)
-      emit(
-        MasterSyncLoading(
-          message: 'Downloading Cash Registers Data...',
-          progress: 0.60,
-          stepDetail: 'Step 3 of 5 • Initializing cursor...',
-        ),
-      );
-      final cashRegResult = await _syncToServer.syncCashRegistersFromServer(
-        onProgress: (chunkCount, totalItems) {
-          double factor = 1.0 - math.exp(-chunkCount / 10.0);
-          double chunkProgress = (0.60 + (0.14 * factor)).clamp(0.60, 0.74);
-          emit(
-            MasterSyncLoading(
-              message: 'Downloading Cash Registers Data...',
-              progress: chunkProgress,
-              stepDetail: 'Chunk #$chunkCount • $totalItems registers processed',
-            ),
-          );
-        },
-      );
-
-      if (cashRegResult.isLeft()) {
-        String errorMsg = cashRegResult.fold((l) => l, (r) => '');
-        emit(MasterSyncError('Failed to sync cash registers: $errorMsg'));
-        return;
-      }
-
-      // Stage 4: Categories Sync (75% - 85%)
-      emit(
-        MasterSyncLoading(
-          message: 'Downloading Service Categories...',
-          progress: 0.75,
-          stepDetail: 'Step 4 of 5',
-        ),
-      );
-      await serviceCubit.getCategories();
-
-      // Stage 5: Transactions Up-Sync (85% - 100%)
-      emit(
-        MasterSyncLoading(
-          message: 'Uploading Offline Transactions to Server...',
-          progress: 0.85,
-          stepDetail: 'Step 5 of 5 • Preparing batch upload...',
-        ),
-      );
-      final uploadResult = await _syncToServer.syncTransactionsToServer(
-        onProgress: (batchCount, totalItems) {
-          double batchProgress = (0.85 + (batchCount * 0.03)).clamp(0.85, 0.98);
-          emit(
-            MasterSyncLoading(
-              message: 'Uploading Offline Transactions to Server...',
-              progress: batchProgress,
-              stepDetail: 'Batch #$batchCount • $totalItems transactions uploaded',
-            ),
-          );
-        },
-      );
-
-      if (uploadResult.isLeft()) {
-        String errorMsg = uploadResult.fold((l) => l, (r) => '');
-        emit(MasterSyncError('Upload Failed: $errorMsg'));
         return;
       }
 

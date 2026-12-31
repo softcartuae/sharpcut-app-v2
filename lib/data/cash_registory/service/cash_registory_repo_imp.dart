@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:sharp_cut/data/api_client.dart';
 import 'package:sharp_cut/domain/cash_registory/service/cash_registory_repo.dart';
 import 'package:sharp_cut/core/database/database_helper.dart';
+import 'package:sharp_cut/data/local_storage/token_storage.dart';
 import 'package:sharp_cut/domain/quick_report/models/quick_report_model.dart';
 import 'package:sharp_cut/utils/helpers/enums.dart';
 import 'package:sharp_cut/domain/cash_registory/models/close_register_model.dart';
@@ -60,7 +61,9 @@ class CashRegistoryRepoImp implements CashRegistoryRepo {
       }
 
       final cashRegisterId = generateUniqueInt();
+      final branchId = await TokenStorage().getBranchId();
       final data = {
+        'branch_id': branchId,
         'cash_register_id': cashRegisterId,
         'opened_by': userId,
         'opened_by_type': role.name,

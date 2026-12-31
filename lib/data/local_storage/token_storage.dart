@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sharp_cut/utils/helpers/convertion.dart';
 
@@ -78,6 +79,21 @@ class TokenStorage {
   Future<String?> getShopModel() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_shopModelKey);
+  }
+
+  Future<int?> getBranchId() async {
+    try {
+      final shopModelJson = await getShopModel();
+      if (shopModelJson == null || shopModelJson.isEmpty) return null;
+      final decoded = jsonDecode(shopModelJson);
+      if (decoded is Map<String, dynamic>) {
+        final id = decoded['id'];
+        if (id is int) return id;
+        if (id is num) return id.toInt();
+        if (id is String) return int.tryParse(id);
+      }
+    } catch (_) {}
+    return null;
   }
 
   Future<void> deleteToken() async {

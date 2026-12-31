@@ -15,6 +15,7 @@ import 'package:sharp_cut/core/database/daos/service_dao.dart';
 import 'package:sharp_cut/core/database/daos/transaction_dao.dart';
 import 'package:sharp_cut/core/database/daos/cash_register_dao.dart';
 import 'package:sharp_cut/core/database/daos/invoice_dao.dart';
+import 'package:sharp_cut/core/database/db_sanitizer.dart';
 import 'package:sharp_cut/domain/booking/models/customer_suggestion_model.dart';
 
 class DatabaseHelper {
@@ -69,6 +70,8 @@ class DatabaseHelper {
   }
 
   Future<void> _onCreate(Database db, int version) async {
+    DbSanitizer.clearCache();
+
     // Users Table
     await db.execute('''
       CREATE TABLE users (
@@ -114,6 +117,7 @@ class DatabaseHelper {
     await db.execute('''
       CREATE TABLE services (
         id INTEGER PRIMARY KEY,
+        branch_id INTEGER,
         category_id INTEGER NOT NULL,
         name TEXT NOT NULL,
         name_arabic TEXT,
@@ -138,6 +142,7 @@ class DatabaseHelper {
     await db.execute('''
       CREATE TABLE invoice_settings (
         id INTEGER PRIMARY KEY,
+        branch_id INTEGER,
         invoice_prefix TEXT,
         financial_year TEXT NOT NULL,
         count INTEGER DEFAULT 0,
@@ -150,6 +155,7 @@ class DatabaseHelper {
     await db.execute('''
       CREATE TABLE cash_registers (
         id INTEGER PRIMARY KEY,
+        branch_id INTEGER,
         cash_register_id INTEGER NOT NULL,
         opened_by INTEGER NOT NULL,
         closed_by INTEGER,
@@ -172,6 +178,7 @@ class DatabaseHelper {
     await db.execute('''
       CREATE TABLE transactions (
         id INTEGER PRIMARY KEY,
+        branch_id INTEGER,
         app_id INTEGER NOT NULL,
         cash_register_id INTEGER,
         chair_id INTEGER NOT NULL,
@@ -234,6 +241,7 @@ class DatabaseHelper {
     await db.execute('''
       CREATE TABLE transaction_payments (
         id INTEGER PRIMARY KEY,
+        branch_id INTEGER,
         transaction_id INTEGER NOT NULL,
         cash_register_id INTEGER,
         payment_id INTEGER,
@@ -323,8 +331,13 @@ class DatabaseHelper {
   Future<List<Map<String, dynamic>>> getUnsyncedTransactions({int? limit}) =>
       transactionDao.getUnsyncedTransactions(limit: limit);
 
-  Future<void> markTransactionsAsSynced(List<int> ids) =>
-      transactionDao.markTransactionsAsSynced(ids);
+  Future<void> markTransactionsAsSynced(
+    List<int> ids, {
+    Map<int, String?>? expectedUpdatedAt,
+  }) => transactionDao.markTransactionsAsSynced(
+    ids,
+    expectedUpdatedAt: expectedUpdatedAt,
+  );
 
   Future<List<Map<String, dynamic>>> getTransactionServices(
     int transactionId,
@@ -429,8 +442,8 @@ class DatabaseHelper {
 
     final transactionsResult = await db.query(
       'transactions',
-      where: 'is_synced = ? AND LOWER(status) = ?',
-      whereArgs: [0, 'completed'],
+      where: 'is_synced = ? AND LOWER(status) IN (?, ?)',
+      whereArgs: [0, 'completed', 'cancelled'],
       limit: 1,
     );
 

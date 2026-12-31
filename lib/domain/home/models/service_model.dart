@@ -2,6 +2,7 @@ import 'package:sharp_cut/utils/helpers/convertion.dart';
 
 class ServiceModel {
   final int? id;
+  final int? branchId;
   final int? categoryId;
   final String? name;
   final String? nameArabic;
@@ -21,6 +22,7 @@ class ServiceModel {
 
   ServiceModel({
     this.id,
+    this.branchId,
     this.categoryId,
     this.name,
     this.nameArabic,
@@ -42,6 +44,7 @@ class ServiceModel {
   factory ServiceModel.fromJson(Map<String, dynamic> json) {
     return ServiceModel(
       id: json['id'] as int?,
+      branchId: (json['branch_id'] as num?)?.toInt(),
       categoryId: json['category_id'] as int?,
       name: json['name'] as String?,
       nameArabic: json['name_arabic'] as String?,
@@ -64,6 +67,7 @@ class ServiceModel {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'branch_id': branchId,
       'category_id': categoryId,
       'name': name,
       'name_arabic': nameArabic,
@@ -87,6 +91,7 @@ class ServiceModel {
 
   ServiceModel copyWith({
     int? id,
+    int? branchId,
     int? categoryId,
     String? name,
     String? nameArabic,
@@ -107,6 +112,7 @@ class ServiceModel {
   }) {
     return ServiceModel(
       id: id ?? this.id,
+      branchId: branchId ?? this.branchId,
       categoryId: categoryId ?? this.categoryId,
       name: name ?? this.name,
       nameArabic: nameArabic ?? this.nameArabic,

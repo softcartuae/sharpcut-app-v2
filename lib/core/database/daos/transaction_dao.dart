@@ -2,7 +2,9 @@ import 'dart:developer';
 import 'package:dartz/dartz.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sharp_cut/core/database/database_helper.dart';
+import 'package:sharp_cut/core/database/db_sanitizer.dart';
 import 'package:sharp_cut/core/utils/date_formatter.dart';
+import 'package:sharp_cut/data/local_storage/token_storage.dart';
 import 'package:sharp_cut/domain/booking/models/rebooking_model.dart';
 import 'package:sharp_cut/domain/booking/models/settle_payment_request_model.dart';
 import 'package:sharp_cut/domain/booking/models/customer_suggestion_model.dart';
@@ -57,18 +59,20 @@ class TransactionDao {
     log("Settling payment for transaction ${request.transactionId}");
     final db = await _dbFuture;
 
-    // Retrieve the transaction to check its current invoice_no
+    // Retrieve the transaction to check its current invoice_no and branch_id
     final transactionResult = await db.query(
       'transactions',
-      columns: ['invoice_no'],
+      columns: ['invoice_no', 'branch_id'],
       where: 'id = ?',
       whereArgs: [request.transactionId],
     );
 
     String? newInvoiceNo;
     String? newInvoiceDate;
+    int? branchId;
 
     if (transactionResult.isNotEmpty) {
+      branchId = (transactionResult.first['branch_id'] as num?)?.toInt();
       final currentInvoiceNo = transactionResult.first['invoice_no'] as String?;
       if (currentInvoiceNo == null) {
         final invoiceSettings = await DatabaseHelper().getInvoiceSettings();
@@ -90,9 +94,10 @@ class TransactionDao {
       }
     }
 
-    // Fetch last register BEFORE starting transaction to avoid deadlock
+    // Fetch last register and fallback branchId BEFORE starting transaction to avoid deadlock
     final cashRegister = await DatabaseHelper().getLatestRegisterID();
     final cashRegisterId = cashRegister?['id'] as int?;
+    branchId ??= await TokenStorage().getBranchId();
 
     return await db.transaction((txn) async {
       // Calculate Tax and Grand Total after Discount
@@ -133,6 +138,7 @@ class TransactionDao {
         'updated_at': DateFormatter.now(),
         'end_time': DateFormatter.now(),
         'is_synced': 0,
+        if (branchId != null) 'branch_id': branchId,
         if (newInvoiceNo != null) 'invoice_no': newInvoiceNo,
         if (newInvoiceDate != null) 'invoice_date': newInvoiceDate,
       };
@@ -150,6 +156,7 @@ class TransactionDao {
       if (request.mode != null && request.amount != null) {
         for (int i = 0; i < request.mode!.length; i++) {
           final paymentData = {
+            'branch_id': branchId,
             'transaction_id': request.transactionId,
             'cash_register_id': cashRegisterId,
             'mode': request.mode![i],
@@ -235,15 +242,17 @@ class TransactionDao {
   Future<void> reSettlePayment(ResettleModel request) async {
     log("Re-settling payment for transaction ${request.transactionId}");
     final db = await _dbFuture;
-    // Fetch last register BEFORE starting transaction to avoid deadlock
+    // Fetch last register and fallback branchId BEFORE starting transaction to avoid deadlock
     final cashRegister = await DatabaseHelper().getLatestRegisterID();
     final cashRegisterId = cashRegister?['id'] as int?;
+    final fallbackBranchId = await TokenStorage().getBranchId();
 
     await db.transaction((txn) async {
       // 1. Fetch current transaction details
       final transactionResult = await txn.query(
         'transactions',
         columns: [
+          'branch_id',
           'grand_total',
           'tax_total',
           'round_off',
@@ -259,6 +268,8 @@ class TransactionDao {
       }
 
       final transaction = transactionResult.first;
+      final branchId =
+          (transaction['branch_id'] as num?)?.toInt() ?? fallbackBranchId;
 
       final finalTotal =
           (transaction['final_total'] as num?)?.toDouble() ?? 0.0;
@@ -283,6 +294,7 @@ class TransactionDao {
         Batch batch = txn.batch();
         for (int i = 0; i < request.mode!.length; i++) {
           final paymentData = {
+            'branch_id': branchId,
             'transaction_id': request.transactionId,
             'cash_register_id': cashRegisterId,
             'mode': request.mode![i],
@@ -349,18 +361,6 @@ class TransactionDao {
     });
   }
 
-  Map<String, dynamic> _sanitizeDbData(Map<String, dynamic> data) {
-    final sanitized = <String, dynamic>{};
-    data.forEach((key, value) {
-      if (value is bool) {
-        sanitized[key] = value ? 1 : 0;
-      } else {
-        sanitized[key] = value;
-      }
-    });
-    return sanitized;
-  }
-
   /// Sync a transaction from API to Local DB
   Future<void> syncTransaction({
     required Map<String, dynamic> transactionData,
@@ -371,6 +371,63 @@ class TransactionDao {
     final db = await _dbFuture;
     await db.transaction((txn) async {
       final transactionId = transactionData['id'];
+      final appId = transactionData['app_id'];
+
+      // Protect local unsynced changes (matched by id or app_id) from being overwritten by GET sync
+      final List<Map<String, dynamic>> existingRows;
+      if (appId != null) {
+        existingRows = await txn.query(
+          'transactions',
+          columns: ['id', 'app_id', 'is_synced'],
+          where: 'id = ? OR app_id = ?',
+          whereArgs: [transactionId, appId],
+        );
+      } else {
+        existingRows = await txn.query(
+          'transactions',
+          columns: ['id', 'app_id', 'is_synced'],
+          where: 'id = ?',
+          whereArgs: [transactionId],
+        );
+      }
+
+      final hasUnsyncedLocal = existingRows.any(
+        (row) => (row['is_synced'] as num?)?.toInt() == 0,
+      );
+      if (hasUnsyncedLocal) {
+        log(
+          "Skipping down-sync for transaction $transactionId (app_id: $appId): local unsynced changes exist.",
+        );
+        return;
+      }
+
+      // Reconcile any previously synced local row with the same app_id but a different local id
+      final staleLocalIds = existingRows
+          .map((row) => (row['id'] as num?)?.toInt())
+          .whereType<int>()
+          .where((existingId) => existingId != transactionId)
+          .toList();
+
+      for (final oldId in staleLocalIds) {
+        await txn.delete(
+          'transaction_services',
+          where: 'transaction_id = ?',
+          whereArgs: [oldId],
+        );
+        await txn.delete(
+          'transaction_payments',
+          where: 'transaction_id = ?',
+          whereArgs: [oldId],
+        );
+        await txn.delete(
+          'transactions',
+          where: 'id = ?',
+          whereArgs: [oldId],
+        );
+        log(
+          "Reconciled local transaction id $oldId -> server id $transactionId (app_id: $appId)",
+        );
+      }
 
       // Check for discount and update totals accordingly
       final discount = (transactionData['discount'] as num?)?.toDouble() ?? 0.0;
@@ -386,9 +443,14 @@ class TransactionDao {
       }
 
       // 1. Upsert Transaction
+      final filteredTransaction = await DbSanitizer.filterForTable(
+        txn,
+        'transactions',
+        transactionData,
+      );
       await txn.insert(
         'transactions',
-        _sanitizeDbData(transactionData),
+        filteredTransaction,
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
 
@@ -413,10 +475,12 @@ class TransactionDao {
         if (serviceData['updated_at'] == null) {
           serviceData['updated_at'] = DateFormatter.now();
         }
-        serviceBatch.insert(
+        final filteredService = await DbSanitizer.filterForTable(
+          txn,
           'transaction_services',
-          _sanitizeDbData(serviceData),
+          serviceData,
         );
+        serviceBatch.insert('transaction_services', filteredService);
       }
       await serviceBatch.commit(noResult: true);
 
@@ -440,10 +504,12 @@ class TransactionDao {
         if (paymentData['updated_at'] == null) {
           paymentData['updated_at'] = DateFormatter.now();
         }
-        paymentBatch.insert(
+        final filteredPayment = await DbSanitizer.filterForTable(
+          txn,
           'transaction_payments',
-          _sanitizeDbData(paymentData),
+          paymentData,
         );
+        paymentBatch.insert('transaction_payments', filteredPayment);
       }
       await paymentBatch.commit(noResult: true);
     });
@@ -518,24 +584,46 @@ class TransactionDao {
     final db = await _dbFuture;
     return await db.query(
       'transactions',
-      where: 'is_synced = ? AND LOWER(status) = ?',
-      whereArgs: [0, 'completed'],
+      where: 'is_synced = ? AND LOWER(status) IN (?, ?)',
+      whereArgs: [0, 'completed', 'cancelled'],
       limit: limit,
     );
   }
 
-  Future<void> markTransactionsAsSynced(List<int> ids) async {
+  Future<void> markTransactionsAsSynced(
+    List<int> ids, {
+    Map<int, String?>? expectedUpdatedAt,
+  }) async {
     log("Marking transactions $ids as synced");
     final db = await _dbFuture;
     await db.transaction((txn) async {
       Batch batch = txn.batch();
       for (var id in ids) {
-        batch.update(
-          'transactions',
-          {'is_synced': 1},
-          where: 'id = ?',
-          whereArgs: [id],
-        );
+        if (expectedUpdatedAt != null && expectedUpdatedAt.containsKey(id)) {
+          final expectedTimestamp = expectedUpdatedAt[id];
+          if (expectedTimestamp != null) {
+            batch.update(
+              'transactions',
+              {'is_synced': 1},
+              where: 'id = ? AND updated_at = ?',
+              whereArgs: [id, expectedTimestamp],
+            );
+          } else {
+            batch.update(
+              'transactions',
+              {'is_synced': 1},
+              where: 'id = ? AND updated_at IS NULL',
+              whereArgs: [id],
+            );
+          }
+        } else {
+          batch.update(
+            'transactions',
+            {'is_synced': 1},
+            where: 'id = ?',
+            whereArgs: [id],
+          );
+        }
       }
       await batch.commit(noResult: true);
     });
@@ -965,16 +1053,14 @@ class TransactionDao {
         0;
   }
 
-  /// Returns the count of unsynced completed transactions
+  /// Returns the count of unsynced completed or cancelled transactions
   Future<int> getUnsyncedTransactionCount() async {
     final db = await _dbFuture;
     return Sqflite.firstIntValue(
           await db.rawQuery(
-            "SELECT COUNT(*) FROM transactions WHERE is_synced = 0 AND LOWER(status) = 'completed'",
+            "SELECT COUNT(*) FROM transactions WHERE is_synced = 0 AND LOWER(status) IN ('completed', 'cancelled')",
           ),
         ) ??
         0;
   }
-
-
 }

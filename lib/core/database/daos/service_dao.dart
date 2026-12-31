@@ -58,9 +58,10 @@ class ServiceDao {
       for (var service in services) {
         batch.rawInsert(
           '''
-          INSERT INTO services (id, category_id, name, name_arabic, description, is_tip, charge, before_vat, tax_option, currency, tax_percentage, unit_tax, status, image, position, created_at, updated_at) 
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          INSERT INTO services (id, branch_id, category_id, name, name_arabic, description, is_tip, charge, before_vat, tax_option, currency, tax_percentage, unit_tax, status, image, position, created_at, updated_at) 
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(id) DO UPDATE SET 
+            branch_id=excluded.branch_id,
             category_id=excluded.category_id, 
             name=excluded.name, 
             name_arabic=excluded.name_arabic,
@@ -80,6 +81,7 @@ class ServiceDao {
           ''',
           [
             service['id'],
+            service['branch_id'],
             service['category_id'],
             service['name'],
             service['name_arabic'],

@@ -1,4 +1,5 @@
 import 'dart:developer';
+import 'package:sharp_cut/core/database/db_sanitizer.dart';
 import 'package:sqflite/sqflite.dart';
 
 class CashRegisterDao {
@@ -9,19 +10,94 @@ class CashRegisterDao {
   Future<void> openCashRegister(Map<String, dynamic> data) async {
     log("Opening cash register");
     final db = await _dbFuture;
-    await db.insert('cash_registers', data);
+    final filtered = await DbSanitizer.filterForTable(
+      db,
+      'cash_registers',
+      data,
+    );
+    await db.insert('cash_registers', filtered);
     log("Cash register opened");
   }
 
   Future<void> syncCashRegister(Map<String, dynamic> data) async {
-   
     // log("Syncing cash register ${data['id']}");
     final db = await _dbFuture;
-    await db.insert(
-      'cash_registers',
-      data,
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await db.transaction((txn) async {
+      final id = data['id'];
+      final cashRegisterId = data['cash_register_id'];
+
+      // Protect local unsynced changes (matched by id or cash_register_id) from being overwritten by GET sync
+      final List<Map<String, dynamic>> existingRows;
+      if (cashRegisterId != null) {
+        existingRows = await txn.query(
+          'cash_registers',
+          columns: ['id', 'cash_register_id', 'is_synced'],
+          where: 'id = ? OR cash_register_id = ?',
+          whereArgs: [id, cashRegisterId],
+        );
+      } else {
+        existingRows = await txn.query(
+          'cash_registers',
+          columns: ['id', 'cash_register_id', 'is_synced'],
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+      }
+
+      final hasUnsyncedLocal = existingRows.any(
+        (row) => (row['is_synced'] as num?)?.toInt() == 0,
+      );
+      if (hasUnsyncedLocal) {
+        log(
+          "Skipping down-sync for cash register $id (cash_register_id: $cashRegisterId): local unsynced changes exist.",
+        );
+        return;
+      }
+
+      // Reconcile any previously synced local row with the same cash_register_id but a different local id
+      final staleLocalIds = existingRows
+          .map((row) => (row['id'] as num?)?.toInt())
+          .whereType<int>()
+          .where((existingId) => existingId != id)
+          .toList();
+
+      for (final oldId in staleLocalIds) {
+        await txn.delete(
+          'cash_registers',
+          where: 'id = ?',
+          whereArgs: [oldId],
+        );
+      }
+
+      final filtered = await DbSanitizer.filterForTable(
+        txn,
+        'cash_registers',
+        data,
+      );
+      await txn.insert(
+        'cash_registers',
+        filtered,
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+
+      for (final oldId in staleLocalIds) {
+        await txn.update(
+          'transactions',
+          {'cash_register_id': id},
+          where: 'cash_register_id = ?',
+          whereArgs: [oldId],
+        );
+        await txn.update(
+          'transaction_payments',
+          {'cash_register_id': id},
+          where: 'cash_register_id = ?',
+          whereArgs: [oldId],
+        );
+        log(
+          "Reconciled local cash register id $oldId -> server id $id (cash_register_id: $cashRegisterId)",
+        );
+      }
+    });
   }
 
   Future<void> closeCashRegister(int id, Map<String, dynamic> data) async {

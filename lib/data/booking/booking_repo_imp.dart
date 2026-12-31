@@ -11,6 +11,7 @@ import 'package:sharp_cut/domain/booking/models/rebooking_model.dart';
 import 'package:sharp_cut/domain/booking/models/settle_payment_request_model.dart';
 import 'package:sharp_cut/domain/booking/models/settle_payment_response_model.dart';
 import 'package:sharp_cut/core/database/database_helper.dart';
+import 'package:sharp_cut/data/local_storage/token_storage.dart';
 import 'package:sharp_cut/utils/helpers/convertion.dart';
 import 'package:sharp_cut/utils/helpers/enums.dart';
 
@@ -46,8 +47,12 @@ class BookingRepoImp implements BookingRepo {
       // Fetch last open cash register
       final cashRegister = await DatabaseHelper().getLastOpenCashRegister();
       final cashRegisterId = cashRegister?['id'] as int?;
+      final branchId =
+          await DatabaseHelper().getBranchIdForChair(chairId) ??
+          await TokenStorage().getBranchId();
 
       final transactionData = {
+        'branch_id': branchId,
         'chair_id': chairId,
         'user_id': userId,
         'cash_register_id': cashRegisterId,

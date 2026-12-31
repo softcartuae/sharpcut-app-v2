@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:developer';
 import 'package:sharp_cut/core/database/database_helper.dart';
 import 'package:sharp_cut/data/api_client.dart';
+import 'package:sharp_cut/data/local_storage/token_storage.dart';
 import 'package:intl/intl.dart';
 import 'package:dartz/dartz.dart';
 
 class SyncToServer {
+  static bool _isSyncRunning = false;
   final DatabaseHelper _dbHelper = DatabaseHelper();
 
   SyncToServer();
@@ -15,6 +17,11 @@ class SyncToServer {
   Future<Either<String, String>> syncTransactionsToServer({
     void Function(int batchCount, int totalItems)? onProgress,
   }) async {
+    if (_isSyncRunning) {
+      log("Sync already in progress. Skipping overlapping upload.");
+      return const Right("Sync already in progress.");
+    }
+    _isSyncRunning = true;
     try {
       log("Starting transaction sync...");
 
@@ -31,6 +38,7 @@ class SyncToServer {
       const int batchLimit = 30;
       int chunkCount = 0;
       int totalSyncedCount = 0;
+      final currentBranchId = await TokenStorage().getBranchId();
 
       while (true) {
         final transactions = await _dbHelper.getUnsyncedTransactions(
@@ -46,10 +54,12 @@ class SyncToServer {
 
         List<Map<String, dynamic>> payload = [];
         List<int> transactionIds = [];
+        Map<int, String?> expectedUpdatedAt = {};
 
         for (var transaction in transactions) {
           int id = transaction['id'];
           transactionIds.add(id);
+          expectedUpdatedAt[id] = transaction['updated_at']?.toString();
 
           final services = await _dbHelper.getTransactionServices(id);
           final payments = await _dbHelper.getTransactionPayments(id);
@@ -107,6 +117,7 @@ class SyncToServer {
           }
 
           Map<String, dynamic> transactionMap = {
+            "branch_id": transaction['branch_id'] ?? currentBranchId,
             "app_id": transaction['app_id'],
             "chair_id": transaction['chair_id'],
             "user_id": transaction['user_id'],
@@ -187,7 +198,10 @@ class SyncToServer {
         );
 
         if (response.statusCode == 200 || response.statusCode == 201) {
-          await _dbHelper.markTransactionsAsSynced(transactionIds);
+          await _dbHelper.markTransactionsAsSynced(
+            transactionIds,
+            expectedUpdatedAt: expectedUpdatedAt,
+          );
           chunkCount++;
           totalSyncedCount += transactionIds.length;
           if (onProgress != null) {
@@ -217,6 +231,8 @@ class SyncToServer {
     } catch (e) {
       log("Error syncing transactions: $e");
       return Left("Error syncing transactions: $e");
+    } finally {
+      _isSyncRunning = false;
     }
   }
 
@@ -242,11 +258,14 @@ class SyncToServer {
 
       log("Found ${unsyncedRegisters.length} unsynced cash registers to upload.");
 
+      final currentBranchId = await TokenStorage().getBranchId();
+
       for (var register in unsyncedRegisters) {
         log("Syncing cash register ID #${register['id']}...");
 
         final payload = {
           "id": register['id'],
+          "branch_id": register['branch_id'] ?? currentBranchId,
           "cash_register_id": register['cash_register_id'],
           "opened_by": register['opened_by'],
           "closed_by": register['closed_by'],
@@ -321,8 +340,14 @@ class SyncToServer {
   Future<Either<String, String>> syncTransactionsFromServer({
     void Function(int chunkCount, int totalItems)? onProgress,
   }) async {
-    final db = await _dbHelper.database;
+    if (_isSyncRunning) {
+      log("[SYNC GET] Sync already in progress. Skipping overlapping pull.");
+      return const Right("Sync already in progress.");
+    }
+    _isSyncRunning = true;
+    dynamic db;
     try {
+      db = await _dbHelper.database;
       log("════════════════════════════════════════════════════");
       log("[SYNC GET] Starting transaction pull from server...");
       await db.execute('PRAGMA foreign_keys = OFF;');
@@ -438,13 +463,23 @@ class SyncToServer {
       log("[SYNC GET STACKTRACE] $stackTrace");
       return Left("Error pulling transactions: $e");
     } finally {
-      await db.execute('PRAGMA foreign_keys = ON;');
+      if (db != null) {
+        await db.execute('PRAGMA foreign_keys = ON;');
+      }
+      _isSyncRunning = false;
     }
   }
 
   Future<Either<String, String>> syncCashRegistersFromServer({  
     void Function(int chunkCount, int totalItems)? onProgress,
   }) async {
+    if (_isSyncRunning) {
+      log(
+        "[SYNC CASH REGISTERS] Sync already in progress. Skipping overlapping pull.",
+      );
+      return const Right("Sync already in progress.");
+    }
+    _isSyncRunning = true;
     try {
       log("════════════════════════════════════════════════════");
       log("[SYNC CASH REGISTERS] Starting cursor-based GET down-sync...");
@@ -549,6 +584,8 @@ class SyncToServer {
       log("[SYNC CASH REGISTERS ERROR] Exception occurred during GET sync: $e");
       log("[SYNC CASH REGISTERS STACKTRACE] $stackTrace");
       return Left("Error pulling cash registers: $e");
+    } finally {
+      _isSyncRunning = false;
     }
   }
 

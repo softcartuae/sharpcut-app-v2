@@ -4,6 +4,7 @@ import 'package:sharp_cut/utils/helpers/convertion.dart';
 
 class BookingResponseModel {
   final int? id;
+  final int? branchId;
   final int? appId;
   final int? chairId;
   final int? userId;
@@ -28,6 +29,7 @@ class BookingResponseModel {
 
   BookingResponseModel({
     this.id,
+    this.branchId,
     this.appId,
     this.chairId,
     this.userId,
@@ -54,6 +56,7 @@ class BookingResponseModel {
   factory BookingResponseModel.fromJson(Map<String, dynamic> json) {
     return BookingResponseModel(
       id: json['id'],
+      branchId: (json['branch_id'] as num?)?.toInt(),
       staff: json['user'] != null ? StaffModel.fromJson(json['user']) : null,
       appId: int.tryParse(json['app_id'].toString()),
       chairId: json['chair_id'],
@@ -120,16 +123,25 @@ class BookingDetail {
 
 class PaymentModel {
   final int? id;
+  final int? branchId;
   final int? paymentId;
   final String? mode;
   final double? amount;
   final String? date;
 
-  PaymentModel({this.id, this.paymentId, this.mode, this.amount, this.date});
+  PaymentModel({
+    this.id,
+    this.branchId,
+    this.paymentId,
+    this.mode,
+    this.amount,
+    this.date,
+  });
 
   factory PaymentModel.fromJson(Map<String, dynamic> json) {
     return PaymentModel(
       id: json['id'],
+      branchId: (json['branch_id'] as num?)?.toInt(),
       paymentId: int.tryParse(json['payment_id'].toString()),
       mode: json['mode'],
       amount: toDouble(json['amount']),

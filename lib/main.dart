@@ -69,22 +69,27 @@ Future<bool> executeBackgroundSync() async {
     final syncToServer = di.sl<SyncToServer>();
     final serviceRepo = di.sl<ServiceRepo>();
 
-    // 3. Execute the sync flow
+    // 3. Execute the sync flow (Push local changes FIRST, then Pull from server)
+    log('Background: Pushing Offline Cash Registers & Transactions to Server...');
+    final uploadResult = await syncToServer.syncTransactionsToServer();
+    if (uploadResult.isLeft()) {
+      final errorMsg = uploadResult.fold((l) => l, (r) => '');
+      log('Background: Up-sync failed ($errorMsg). Aborting down-sync.');
+      return false;
+    }
+
     log('Background: Performing Get Chair & Staffs Sync...');
     await chairRepo.getChairsAndStaffs();
-
-    log('Background: Performing Server Transactions Sync...');
-    await syncToServer.syncTransactionsFromServer();
-
-    log('Background: Performing Server Cash Registers Sync...');
-    await syncToServer.syncCashRegistersFromServer();
 
     log('Background: Performing Get Categories & Services Sync...');
     await serviceRepo.getCategories();
     await serviceRepo.getServices();
 
-    log('Background: Syncing Transactions to Server...');
-    await syncToServer.syncTransactionsToServer();
+    log('Background: Performing Server Cash Registers Sync...');
+    await syncToServer.syncCashRegistersFromServer();
+
+    log('Background: Performing Server Transactions Sync...');
+    await syncToServer.syncTransactionsFromServer();
 
     log('Background sync completed successfully');
     unawaited(di.sl<PusherRepo>().notifyChairUpdate());
